@@ -1,32 +1,30 @@
-import java.io.*;
-import java.net.*;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.net.Socket;
 import java.util.Scanner;
 
-public class Client {
-    public static void main(String[] args) throws Exception {
+public class Client{
+    public static void main(String []args) throws Exception{
+        Socket s = new Socket("localhost",7777);
+        DataOutputStream dsOut = new DataOutputStream(s.getOutputStream());
+        DataInputStream dsIn = new DataInputStream(s.getInputStream());
 
-        Socket s = new Socket("localhost", 7777);
-
-        DataInputStream dis = new DataInputStream(s.getInputStream());
-        DataOutputStream dos = new DataOutputStream(s.getOutputStream());
-
+        //dsOut.writeUTF("How are you ....?");
         Scanner sc = new Scanner(System.in);
-        String msg, reply;
+        String command = "";
 
-        while (true) {
-            System.out.print("Enter message: ");
-            msg = sc.nextLine();
+        while(!command.equalsIgnoreCase("EXIT")){
+            System.out.println("Enter Command(TIME/DATE/MSG<text>/EXIT):");
+            command = sc.nextLine();
 
-            dos.writeUTF(msg);
-            reply = dis.readUTF();
-            System.out.println("Server: " + reply);
+            dsOut.writeUTF(command);
 
-            if (msg.equalsIgnoreCase("exit")) {
-                break;
-            }
+            String res = dsIn.readUTF();
+            System.out.println("SERVER :" + res);
         }
-
-        s.close();
+        dsOut.close();
+        dsIn.close();
         sc.close();
+        s.close();
     }
 }

@@ -1,47 +1,64 @@
-import java.io.*;
-import java.net.*;
-import java.util.Date;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.time.LocalTime;
+import java.time.LocalDate;
 
-public class Server {
-    public static void main(String[] args) throws Exception {
+class Server{
+    public static void main(String []args) throws Exception{
 
         ServerSocket ss = new ServerSocket(7777);
-        System.out.println("Server started on port 7777");
+        System.out.println("Server started waiting ....for client");
+        Socket s1 = ss.accept();
 
-        Socket s = ss.accept();
-        System.out.println("Client connected");
+        System.out.println("Client Connected");
 
-        DataInputStream dis = new DataInputStream(s.getInputStream());
-        DataOutputStream dos = new DataOutputStream(s.getOutputStream());
+        DataInputStream dsIn = new DataInputStream(s1.getInputStream());
+        DataOutputStream dsOut = new DataOutputStream(s1.getOutputStream());
 
-        String msg;
+        while(true){
+            String input = dsIn.readUTF();
+            String response  = "";
+            //command & optional data
 
-        while (true) {
-            msg = dis.readUTF();
-            msg = msg.toLowerCase();
-
-            if (msg.equals("date")) {
-                dos.writeUTF("Date: " + new Date().toString());
-
-            } else if (msg.equals("time")) {
-                dos.writeUTF("Time: " + new Date().toString().split(" ")[3]);
-
-            } else if (msg.equals("ip")) {
-                dos.writeUTF("Server IP: " + s.getLocalAddress());
-
-            } else if (msg.equals("hello") || msg.equals("hi")) {
-                dos.writeUTF("Hello Client! Nice to meet you! ");
-
-            } else if (msg.equals("exit")) {
-                dos.writeUTF("Connection closed. Goodbye!");
-                break;
-
-            } else {
-                dos.writeUTF("Unknown message");
+            String[] parts = input.split(" ",2);
+            String command = parts[0].toUpperCase();
+            switch(command){
+                case "TIME": 
+                    response = LocalTime.now().toString();
+                    break;
+                case "DATE":
+                    response = LocalDate.now().toString();
+                    break;
+                case "MSG":
+                    if(parts.length > 1){
+                        response = parts[1]; // echo message
+                    }else{
+                        response = "No message provided";
+                    }
+                    break;
+                case "EXIT ":
+                    response  = "Connection Closed";
+                    dsOut.writeUTF(response);
+                    dsIn.close();
+                    dsOut.close();
+                    s1.close();
+                    ss.close();
+                    return;
+                default:
+                    response = "Invalid command";
+                    break;
             }
+            
+            System.out.println("Client:" + input);
+            System.out.println("Response:"+ response);
+            dsOut.writeUTF(response);
         }
 
-        s.close();
-        ss.close();
+        // String msg = (String) dsIn.readUTF();
+        // System.out.println("Messege......" + msg);
+        // s1.close();
+
     }
 }
